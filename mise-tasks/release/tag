@@ -26,4 +26,4 @@ fi
 
 git tag "$tag" origin/master
 git push origin "$tag"
-echo "Pushed $tag. Open the pull request that sets the next -SNAPSHOT version, then run: mise run release:publish $version"
+echo "Pushed $tag"

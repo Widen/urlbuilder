@@ -42,38 +42,38 @@ drydock profiles enable maven-central
 drydock update
 ```
 
-Release a version with the `release:` mise tasks, which `mise tasks` lists:
+Release a version with `mise run release`. It asks for the release version and the next snapshot version, shows what it
+will do, and waits for a yes before it changes anything. Pass both versions to skip the version prompts:
 
-1. In a pull request, set the release version, replace `Unreleased` with the release date in `CHANGELOG.md`, and merge
-   it. A release version is `MAJOR.MINOR.PATCH`, optionally followed by a pre-release suffix of `-alpha`, `-beta`, or
-   `-rc` with an optional number, such as `3.0.0-rc.1`.
+```sh
+mise run release 3.0.0 3.0.1-SNAPSHOT
+```
 
-   ```sh
-   mise run release:version 3.0.0
-   ```
+A release version is `MAJOR.MINOR.PATCH`, optionally followed by a pre-release suffix of `-alpha`, `-beta`, or `-rc`
+with an optional number, such as `3.0.0-rc.1`. The release version defaults to the `-SNAPSHOT` version on
+`origin/master` without its suffix. The next version defaults to the next patch snapshot, such as `3.0.1-SNAPSHOT` after
+`3.0.0`, and after a pre-release to the snapshot of its base version, such as `3.0.0-SNAPSHOT` after `3.0.0-rc.1`.
 
-2. Tag the merge commit and push the tag. The tag is the version with a `v` prefix, such as `v3.0.0`. `release:tag`
-   fetches `origin`, reads the version on `origin/master`, and refuses a `-SNAPSHOT` version or a tag that `origin`
-   already has. After tagging, open the pull request that sets the next `-SNAPSHOT` version, so `master` holds a release
-   version only briefly and nothing merged later joins the release.
+The task refuses uncommitted changes, checks out `origin/master`, and runs the other `release:` tasks, which
+`mise tasks` lists, in order:
 
-   ```sh
-   mise run release:tag
-   mise run release:version 3.1.0-SNAPSHOT
-   ```
+1. `release:version` sets the release version, and the task replaces `Unreleased` with today's date in that version's
+   `CHANGELOG.md` heading. The task commits the change and pushes it to `master`.
+2. `release:tag` tags `origin/master` with the version and a `v` prefix, such as `v3.0.0`, and pushes the tag. It
+   refuses a `-SNAPSHOT` version or a tag that `origin` already has.
+3. `release:version` sets the next snapshot version, and the task commits it and pushes it to `master`, so nothing
+   pushed later joins the release.
+4. `release:publish` checks out the tag, runs `./gradlew check`, and uploads the artifacts as one deployment with
+   `maven-central-publish`, which runs `./gradlew publishToMavenCentral` with the four properties set. Without the
+   drydock profile, set the properties yourself, such as with `ORG_GRADLE_PROJECT_` environment variables; the task then
+   runs `./gradlew publishToMavenCentral` directly.
 
-3. Test the tag and upload the artifacts as one deployment. `release:publish` refuses uncommitted changes, checks out
-   the tag, runs `./gradlew check`, and runs `maven-central-publish`, which runs `./gradlew publishToMavenCentral` with
-   the four properties set. It then checks out your branch again. Without the drydock profile, set the properties
-   yourself, such as with `ORG_GRADLE_PROJECT_` environment variables; the task then runs
-   `./gradlew publishToMavenCentral` directly.
+The task then checks out your branch again. It pushes to `master` without a pull request, so only a member of a team
+that may bypass the branch's pull request rule can release. When a step fails, fix the cause and run the remaining
+`release:` tasks yourself.
 
-   ```sh
-   mise run release:publish 3.0.0
-   ```
-
-4. Open [Deployments](https://central.sonatype.com/publishing/deployments) on the Central Portal. When the deployment
-   shows `VALIDATED`, select **Publish**. Central makes the artifacts available 10 to 30 minutes later. If validation
-   fails, the deployment lists its errors. Select **Drop**, merge a fix, move the tag to the fixed commit with
-   `git tag -f` and `git push --force origin v3.0.0`, and run `release:publish` again. Central has published nothing
-   yet, so the version is still free.
+Finally, open [Deployments](https://central.sonatype.com/publishing/deployments) on the Central Portal. When the
+deployment shows `VALIDATED`, select **Publish**. Central makes the artifacts available 10 to 30 minutes later. If
+validation fails, the deployment lists its errors. Select **Drop**, merge a fix, move the tag to the fixed commit with
+`git tag -f` and `git push --force origin v3.0.0`, and run `mise run release:publish 3.0.0`. Central has published
+nothing yet, so the version is still free.
