@@ -1,6 +1,5 @@
 # UrlBuilder
 
-[![Build Status](https://github.com/Widen/urlbuilder/actions/workflows/ci.yml/badge.svg)](https://github.com/Widen/urlbuilder/actions/workflows/ci.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/com.widen/urlbuilder)](https://central.sonatype.com/artifact/com.widen/urlbuilder)
 
 UrlBuilder builds URLs from their parts. Give it a host, path segments, and query parameters, and it places the slashes,
@@ -643,6 +642,8 @@ The [tests](/src/test/java/com/widen/urlbuilder/) show each feature in use:
 * [UrlBuilderPortSslTest](/src/test/java/com/widen/urlbuilder/UrlBuilderPortSslTest.java) covers ports and HTTPS.
 * [UrlBuilderModesTest](/src/test/java/com/widen/urlbuilder/UrlBuilderModesTest.java) covers relative URLs.
 * [UrlBuilderSigningTest](/src/test/java/com/widen/urlbuilder/UrlBuilderSigningTest.java) covers signing.
+
+To build the library or release a version, see [Build and release](docs/build-and-release.md).
 
 ## License
 

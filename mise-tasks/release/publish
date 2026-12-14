@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+#MISE description="Test a release tag and upload it to the Central Portal"
+#USAGE arg "<version>" help="The release version to publish, such as 3.0.0"
+if ((BASH_VERSINFO[0] < 5)); then
+  echo "error: requires bash 5+, running ${BASH_VERSION}" >&2
+  exit 1
+fi
+set -euo pipefail
+IFS=$'\n\t'
+if [[ ${MISE_TASK_NAME:-} != release:publish ]]; then
+  echo "error: run this through mise: mise run release:publish VERSION" >&2
+  exit 1
+fi
+
+version=${usage_version:?}
+tag="v$version"
+
+if [[ -n $(git status --porcelain --untracked-files=no) ]]; then
+  echo "error: commit or stash your changes first; publishing checks out $tag" >&2
+  exit 1
+fi
+git fetch origin "refs/tags/$tag:refs/tags/$tag"
+tagged_version=$(git show "$tag:gradle.properties" | sed -n 's/^version=//p')
+if [[ $tagged_version != "$version" ]]; then
+  echo "error: $tag has version $tagged_version, not $version" >&2
+  exit 1
+fi
+
+start=$(git symbolic-ref --quiet --short HEAD || git rev-parse HEAD)
+trap 'git checkout --quiet "$start"' EXIT
+git checkout --quiet "$tag"
+
+./gradlew check
+if command -v maven-central-publish >/dev/null; then
+  maven-central-publish
+else
+  ./gradlew publishToMavenCentral
+fi
+echo "When the deployment shows VALIDATED, publish it: https://central.sonatype.com/publishing/deployments"
