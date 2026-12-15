@@ -76,7 +76,7 @@ val testOnJava21 = tasks.register<Test>("testOnJava21") {
 }
 
 tasks.register<Test>("liveTest") {
-    description = "Runs the tests that call S3; needs AWS credentials in the environment."
+    description = "Runs the tests that call S3; needs AWS credentials in the environment and the aws CLI on PATH."
     group = LifecycleBasePlugin.VERIFICATION_GROUP
     testClassesDirs = files(sourceSets.test.map { it.output.classesDirs })
     classpath = files(sourceSets.test.map { it.runtimeClasspath })

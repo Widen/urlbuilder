@@ -175,7 +175,7 @@ class S3UrlBuilderLiveTest
             {
                 Files.write(body, key.getBytes(StandardCharsets.UTF_8));
                 Process process = new ProcessBuilder("aws", "s3api", "put-object", "--bucket", bucket, "--key", key,
-                    "--body", body.toString(), "--region", region)
+                    "--body", body.toString(), "--content-type", "text/plain", "--region", region)
                     .redirectErrorStream(true)
                     .start();
                 String output = IOUtils.toString(process.getInputStream(), StandardCharsets.UTF_8);

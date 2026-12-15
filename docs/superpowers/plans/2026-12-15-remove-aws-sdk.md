@@ -8,7 +8,7 @@
 **Architecture:** `S3UrlBuilderAwsSdkTest` compares against URLs recorded from the SDK instead of calling it.
 `S3UrlBuilderLiveTest` uploads its fixtures with the `aws` CLI. The version catalog and build script then drop the SDK.
 
-**Tech Stack:** Java 8 toolchain, JUnit 5.14 parameterized tests, Gradle Kotlin DSL with a version catalog, mise, AWS
+**Tech Stack:** Java 8 toolchain, JUnit 5.13 parameterized tests, Gradle Kotlin DSL with a version catalog, mise, AWS
 CLI v2.
 
 **Spec:** `docs/superpowers/specs/2026-12-15-remove-aws-sdk-design.md`
