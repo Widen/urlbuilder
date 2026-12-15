@@ -5,6 +5,8 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -13,10 +15,6 @@ import java.util.Arrays;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
-
-import com.amazonaws.auth.EnvironmentVariableCredentialsProvider;
-import com.amazonaws.services.s3.AmazonS3;
-import com.amazonaws.services.s3.AmazonS3ClientBuilder;
 
 import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.BeforeAll;
@@ -47,7 +45,11 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * <p>Run them with {@code aws-vault exec dev -- mise run live-test}. The {@code test} task never runs them, and they
  * are skipped without AWS credentials and the {@code URLBUILDER_LIVE_BUCKET_US_EAST_2} and
  * {@code URLBUILDER_LIVE_BUCKET_US_EAST_1} variables, which the mise task sets. Each run uploads the fixture objects
- * again, overwriting the last run's.
+ * again with {@code aws s3api put-object}, overwriting the last run's; {@code mise.toml} pins the {@code aws} CLI.
+ *
+ * <p>The upload used the AWS SDK for Java v1 until the SDK was removed from the build; {@link S3UrlBuilderAwsSdkTest}
+ * says why and how to add it back. With the SDK back, {@code AmazonS3.putObject(bucket, key, key)} can replace the
+ * {@code aws} calls.
  *
  * <p>If every case fails, check the machine's clock first: S3 rejects a SigV4 signature more than 15 minutes off.
  */
@@ -59,7 +61,7 @@ class S3UrlBuilderLiveTest
     private static String bucketUsEast1;
 
     @BeforeAll
-    static void uploadFixtures()
+    static void uploadFixtures() throws IOException, InterruptedException
     {
         bucketUsEast2 = System.getenv("URLBUILDER_LIVE_BUCKET_US_EAST_2");
         bucketUsEast1 = System.getenv("URLBUILDER_LIVE_BUCKET_US_EAST_1");
@@ -164,22 +166,30 @@ class S3UrlBuilderLiveTest
         assertRejects(400, "AuthorizationQueryParametersError", url);
     }
 
-    static void upload(String bucket, String region)
+    static void upload(String bucket, String region) throws IOException, InterruptedException
     {
-        AmazonS3 s3 = AmazonS3ClientBuilder.standard()
-            .withCredentials(new EnvironmentVariableCredentialsProvider())
-            .withRegion(region)
-            .build();
+        Path body = Files.createTempFile("urlbuilder-live-test", ".txt");
         try
         {
             for (String key : S3UrlBuilderAwsSdkTest.keys)
             {
-                s3.putObject(bucket, key, key);
+                Files.write(body, key.getBytes(StandardCharsets.UTF_8));
+                Process process = new ProcessBuilder("aws", "s3api", "put-object", "--bucket", bucket, "--key", key,
+                    "--body", body.toString(), "--content-type", "text/plain", "--region", region)
+                    .redirectErrorStream(true)
+                    .start();
+                String output = IOUtils.toString(process.getInputStream(), StandardCharsets.UTF_8);
+                int exitCode = process.waitFor();
+                if (exitCode != 0)
+                {
+                    throw new IllegalStateException("aws s3api put-object of " + key + " to " + bucket
+                        + " exited with " + exitCode + ": " + output);
+                }
             }
         }
         finally
         {
-            s3.shutdown();
+            Files.delete(body);
         }
     }
 
