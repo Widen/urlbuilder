@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+#MISE description="Tag origin/master with its release version and push the tag"
+if ((BASH_VERSINFO[0] < 5)); then
+  echo "error: requires bash 5+, running ${BASH_VERSION}" >&2
+  exit 1
+fi
+set -euo pipefail
+IFS=$'\n\t'
+if [[ ${MISE_TASK_NAME:-} != release:tag ]]; then
+  echo "error: run this through mise: mise run release:tag" >&2
+  exit 1
+fi
+
+git fetch origin
+version=$(git show origin/master:gradle.properties | sed -n 's/^version=//p')
+if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)(\.[0-9]+)?)?$ ]]; then
+  echo "error: origin/master has version $version; merge the release version first" >&2
+  exit 1
+fi
+
+tag="v$version"
+if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+  echo "error: origin already has the tag $tag" >&2
+  exit 1
+fi
+
+git tag "$tag" origin/master
+git push origin "$tag"
+echo "Pushed $tag"

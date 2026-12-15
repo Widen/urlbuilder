@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+#MISE description="Release a version: set it, tag it, start the next snapshot, and upload it to the Central Portal"
+#MISE raw=true
+#USAGE arg "[version]" help="The release version, such as 3.0.0 or 3.0.0-rc.1; prompts when omitted"
+#USAGE arg "[next]" help="The next snapshot version, such as 3.0.1-SNAPSHOT; prompts when omitted"
+if ((BASH_VERSINFO[0] < 5)); then
+  echo "error: requires bash 5+, running ${BASH_VERSION}" >&2
+  exit 1
+fi
+set -euo pipefail
+IFS=$'\n\t'
+if [[ ${MISE_TASK_NAME:-} != release ]]; then
+  echo "error: run this through mise: mise run release [VERSION] [NEXT]" >&2
+  exit 1
+fi
+
+if [[ -n $(git status --porcelain --untracked-files=no) ]]; then
+  echo "error: commit or stash your changes first; releasing checks out origin/master" >&2
+  exit 1
+fi
+
+git fetch --quiet origin
+current=$(git show origin/master:gradle.properties | sed -n 's/^version=//p')
+if [[ $current != *-SNAPSHOT ]]; then
+  echo "error: origin/master has version $current, not a -SNAPSHOT version" >&2
+  exit 1
+fi
+echo "origin/master has version $current"
+
+version=${usage_version:-}
+if [[ -z $version ]]; then
+  read -rp "Release version [${current%-SNAPSHOT}]: " version
+  version=${version:-${current%-SNAPSHOT}}
+fi
+if [[ $version == *-SNAPSHOT ]]; then
+  echo "error: the release version must not end in -SNAPSHOT: $version" >&2
+  exit 1
+fi
+
+# A pre-release such as 3.0.0-rc.1 leads back to 3.0.0-SNAPSHOT; a release such as 3.0.0 leads to 3.0.1-SNAPSHOT.
+if [[ $version == *-* ]]; then
+  default_next="${version%%-*}-SNAPSHOT"
+else
+  IFS=. read -r major minor patch <<<"$version"
+  default_next="$major.$minor.$((patch + 1))-SNAPSHOT"
+fi
+next=${usage_next:-}
+if [[ -z $next ]]; then
+  read -rp "Next snapshot version [$default_next]: " next
+  next=${next:-$default_next}
+fi
+if [[ $next != *-SNAPSHOT ]]; then
+  echo "error: the next version must end in -SNAPSHOT: $next" >&2
+  exit 1
+fi
+
+echo
+echo "This will:"
+echo "  1. Push a commit to master that sets the version to $version and dates its CHANGELOG.md section"
+echo "  2. Tag that commit v$version and push the tag"
+echo "  3. Push a commit to master that sets the version to $next"
+echo "  4. Test v$version and upload it to the Central Portal"
+echo "Pushing to master needs permission to bypass its pull request rule."
+read -rp "Proceed? [y/N] " answer
+if [[ $answer != [yY] ]]; then
+  echo "Aborted."
+  exit 0
+fi
+
+start=$(git symbolic-ref --quiet --short HEAD || git rev-parse HEAD)
+trap 'git checkout --quiet "$start"' EXIT
+git checkout --quiet --detach origin/master
+
+mise run release:version "$version"
+dated=$(sed "s/^## $version - Unreleased\$/## $version - $(date +%F)/" CHANGELOG.md)
+printf '%s\n' "$dated" >CHANGELOG.md
+git add gradle.properties CHANGELOG.md
+git commit --quiet -m "chore(release): version $version"
+git push origin HEAD:refs/heads/master
+
+mise run release:tag
+
+mise run release:version "$next"
+git add gradle.properties
+git commit --quiet -m "chore(release): version $next"
+git push origin HEAD:refs/heads/master
+
+mise run release:publish "$version"

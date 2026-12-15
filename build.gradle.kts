@@ -1,12 +1,10 @@
 plugins {
     `java-library`
-    `maven-publish`
-    signing
-    alias(libs.plugins.nexus.publish)
+    // Adds the sources and Javadoc JARs and the publishToMavenCentral task.
+    alias(libs.plugins.maven.publish)
 }
 
 group = "com.widen"
-version = "3.0.0-SNAPSHOT"
 description = "Utility class for constructing syntactically correct HTTP URLs using a fluent method-chaining API"
 
 val repoUrl = "https://github.com/Widen/urlbuilder"
@@ -15,8 +13,6 @@ java {
     toolchain {
         languageVersion.set(JavaLanguageVersion.of(8))
     }
-    withSourcesJar()
-    withJavadocJar()
 }
 
 dependencies {
@@ -89,60 +85,43 @@ tasks.check {
     dependsOn(testOnJava21)
 }
 
-nexusPublishing {
-    repositories {
-        sonatype {
-            nexusUrl.set(uri("https://ossrh-staging-api.central.sonatype.com/service/local/"))
-            snapshotRepositoryUrl.set(uri("https://central.sonatype.com/repository/maven-snapshots/"))
-        }
-    }
-}
+mavenPublishing {
+    // Uploads a deployment that a maintainer publishes on the Central Portal.
+    publishToMavenCentral()
+    // Signing is required for release versions and skipped for snapshots without a key.
+    signAllPublications()
 
-publishing {
-    publications {
-        create<MavenPublication>("maven") {
-            from(components["java"])
-            pom {
-                name.set(project.name)
-                description.set(project.description)
-                url.set(repoUrl)
-                licenses {
-                    license {
-                        name.set("The Apache Software License, Version 2.0")
-                        url.set("http://www.apache.org/licenses/LICENSE-2.0.txt")
-                        distribution.set("repo")
-                    }
-                }
-                organization {
-                    name.set("Widen Enterprises, Inc")
-                    url.set("https://www.widen.com")
-                }
-                developers {
-                    developer {
-                        id.set("uriahcarpenter")
-                        name.set("Uriah Carpenter")
-                        email.set("uriah@widen.com")
-                    }
-                    developer {
-                        id.set("scoakley")
-                        name.set("Stephen Coakley")
-                        email.set("scoakley@widen.com")
-                    }
-                }
-                scm {
-                    url.set("$repoUrl.git")
-                    connection.set(repoUrl.replace("https://github.com/", "scm:git@github.com:") + ".git")
-                    developerConnection.set(repoUrl.replace("https://github.com/", "scm:git@github.com:") + ".git")
-                }
+    pom {
+        name.set(project.name)
+        description.set(project.description)
+        url.set(repoUrl)
+        licenses {
+            license {
+                name.set("The Apache Software License, Version 2.0")
+                url.set("http://www.apache.org/licenses/LICENSE-2.0.txt")
+                distribution.set("repo")
             }
         }
+        organization {
+            name.set("Widen Enterprises, Inc")
+            url.set("https://www.widen.com")
+        }
+        developers {
+            developer {
+                id.set("uriahcarpenter")
+                name.set("Uriah Carpenter")
+                email.set("uriah@widen.com")
+            }
+            developer {
+                id.set("scoakley")
+                name.set("Stephen Coakley")
+                email.set("scoakley@widen.com")
+            }
+        }
+        scm {
+            url.set(repoUrl)
+            connection.set("scm:git:$repoUrl.git")
+            developerConnection.set("scm:git:ssh://git@github.com/Widen/urlbuilder.git")
+        }
     }
-}
-
-signing {
-    val signingKey = findProperty("signingKey") as String?
-    val signingPassword = findProperty("signingPassword") as String?
-    useInMemoryPgpKeys(signingKey, signingPassword)
-    sign(publishing.publications["maven"])
-    isRequired = signingKey != null
 }

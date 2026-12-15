@@ -15,18 +15,3 @@ updates:
       - dependencies
       - java
 
-  - package-ecosystem: github-actions
-    directory: "/"
-    schedule:
-      interval: weekly
-      day: monday
-      time: "07:00"
-      timezone: UTC
-    target-branch: master
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: chore(ci)
-    labels:
-      - dependencies
-      - github-actions
-
