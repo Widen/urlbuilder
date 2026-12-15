@@ -1,5 +1,6 @@
 [tools]
 java = "corretto-21"
+aws = "2"
 
 [tasks.live-test]
 description = "Run the S3 and CloudFront live tests: aws-vault exec dev -- mise run live-test"

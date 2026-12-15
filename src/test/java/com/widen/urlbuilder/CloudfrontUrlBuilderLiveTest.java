@@ -41,7 +41,7 @@ class CloudfrontUrlBuilderLiveTest
     private static PrivateKey privateKey;
 
     @BeforeAll
-    static void uploadFixtures() throws IOException
+    static void uploadFixtures() throws IOException, InterruptedException
     {
         hostname = System.getenv("URLBUILDER_LIVE_CLOUDFRONT_HOSTNAME");
         keyPairId = System.getenv("URLBUILDER_LIVE_CLOUDFRONT_KEY_PAIR_ID");
