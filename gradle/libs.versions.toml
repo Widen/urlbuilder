@@ -1,7 +1,7 @@
 [versions]
 bouncycastle = "1.87"
-commons-io = "2.21.0"
-junit = "5.13.4"
+commons-io = "2.22.0"
+junit = "5.14.5"
 nexus-publish = "2.0.0"
 
 [libraries]
