@@ -33,12 +33,12 @@ verified `com.widen` namespace. The upload needs four Gradle project properties:
 `mavenCentralUsername` and `mavenCentralPassword`, and the ASCII-armored signing key and its passphrase as
 `signingInMemoryKey` and `signingInMemoryKeyPassword`.
 
-Widen keeps the token and the key in 1Password. drydock's `maven-central` profile reads them for each release and passes
-them to Gradle, so they never reach a file; see its
+Widen keeps the token and the key in 1Password. drydock's `dam/maven-central` profile reads them for each release and
+passes them to Gradle, so they never reach a file; see its
 [docs](https://github.com/Widen/dam-drydock-plugin/blob/main/docs/maven-central.md). Set it up once:
 
 ```sh
-drydock profiles enable maven-central
+drydock profiles enable dam/maven-central
 drydock update
 ```
 
